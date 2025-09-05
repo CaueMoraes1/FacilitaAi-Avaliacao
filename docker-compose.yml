@@ -1,0 +1,54 @@
+
+services:
+  # --- 1. Serviço do Banco de Dados (PostgreSQL) ---
+  database:
+    image: postgres:15-alpine
+    container_name: facilita_ai_db
+    environment:
+      POSTGRES_USER: admin      # <-- Usuário definido como 'admin'
+      POSTGRES_PASSWORD: admin  # <-- Senha definida como 'admin'
+      POSTGRES_DB: facilitai_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - facilita_ai_network
+
+  # --- 2. Serviço do Back-end (Spring Boot) ---
+  backend:
+    container_name: facilita_ai_backend
+    build:
+      context: ./facilita-ai-project/back-facilita_ai
+      dockerfile: Dockerfile
+    ports:
+      - "9090:8080"
+    depends_on:
+      - database
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://database:5432/facilitai_db
+      - SPRING_DATASOURCE_USERNAME=admin    
+      - SPRING_DATASOURCE_PASSWORD=admin  
+    networks:
+      - facilita_ai_network
+
+  frontend:
+    container_name: facilita_ai_frontend
+    build:
+      context: ./FRONT-Facilita-ai
+      dockerfile: Dockerfile
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - facilita_ai_network
+
+# --- Volumes e Redes ---
+volumes:
+  postgres_data:
+
+networks:
+  facilita_ai_network:
+    driver: bridge
